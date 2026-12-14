@@ -12,6 +12,7 @@
     --gold: #d5ad58;
     --cream: #fffdf8;
     --page-surface: linear-gradient(135deg, #f7f4ec, #fffdf8 58%, #eef2f8);
+    --whatsapp-logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.52 11.68A8.52 8.52 0 0 1 8 18.58l-4.23 1.14 1.13-4.11A8.52 8.52 0 1 1 20.52 11.68Z' fill='none' stroke='%23fff' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.198-.347.223-.644.075-.297-.149-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.262.489 1.693.626.711.226 1.358.194 1.87.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z' fill='%23fff'/%3E%3C/svg%3E");
 }
 
 html {
@@ -776,6 +777,17 @@ main #home {
     stroke: none;
 }
 
+.contact-social-link[href*="wa.me"] .contact-social-icon svg {
+    display: none;
+}
+
+.contact-social-link[href*="wa.me"] .contact-social-icon::before {
+    content: "";
+    width: 24px;
+    height: 24px;
+    background: var(--whatsapp-logo) center / contain no-repeat;
+}
+
 .contact-social-arrow {
     margin-left: auto;
     color: #f1d38b;
@@ -1123,6 +1135,31 @@ main #home {
 
 .enquiry-status.is-error {
     color: #a52b2b;
+}
+
+.faculty-upload-help {
+    grid-column: 1 / -1;
+    margin-top: -8px;
+    color: #687486;
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
+.faculty-form .enquiry-fields input[type="file"] {
+    padding: 8px;
+}
+
+.faculty-form .enquiry-fields input[type="file"]::file-selector-button {
+    min-height: 30px;
+    margin-right: 10px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 7px;
+    background: #edf1f8;
+    color: var(--navy);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .admission-contact {
@@ -2077,6 +2114,18 @@ header {
     stroke: none;
 }
 
+.header-note-social a[aria-label="WhatsApp"] svg {
+    display: none;
+}
+
+.header-note-social a[aria-label="WhatsApp"]::before {
+    content: "";
+    display: block;
+    width: 22px;
+    height: 22px;
+    background: var(--whatsapp-logo) center / contain no-repeat;
+}
+
 .site-nav {
     position: relative;
     z-index: 10;
@@ -2449,11 +2498,15 @@ footer {
 }
 
 .social-whatsapp svg {
-    fill: none;
-    stroke: #fff;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
+    display: none;
+}
+
+.social-whatsapp::before {
+    content: "";
+    display: block;
+    width: 23px;
+    height: 23px;
+    background: var(--whatsapp-logo) center / contain no-repeat;
 }
 
 .social-label {

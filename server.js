@@ -17,6 +17,7 @@ const databasePath = process.env.ENQUIRY_DB_PATH || path.join(dataDirectory, "en
 const legacySiteContentPath = process.env.SITE_CONTENT_PATH || path.join(dataDirectory, "site-content.json");
 const port = Number(process.env.PORT) || 3001;
 const maxRequestBytes = 256 * 1024;
+const maximumResumeBytes = 5 * 1024 * 1024;
 const sessionLifetime = 60 * 60 * 1000;
 const isProduction = process.env.NODE_ENV === "production";
 const sessionSecret = process.env.SESSION_SECRET || (isProduction ? undefined : crypto.randomBytes(48).toString("hex"));
@@ -42,6 +43,8 @@ const publicFiles = new Set([
     "admission.html",
     "contact.html",
     "events.html",
+    "faculty-recruitment.html",
+    "faculty.js",
     "founder-harshita-portrait.jpeg",
     "founder-harshita.jpeg",
     "founder-pankaj.jpeg",
@@ -98,6 +101,11 @@ app.use(express.json({ limit: maxRequestBytes, strict: true }));
 
 let database;
 let insertEnquiry;
+let insertFacultyDraft;
+let submitFacultyApplication;
+let listFacultyApplications;
+let findFacultyApplicationResume;
+let deleteExpiredFacultyDrafts;
 let dummyPasswordHash;
 let findAdminByEmail;
 let findAdminById;
@@ -127,6 +135,13 @@ const enquiryRateLimit = rateLimit({
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many enquiries. Please try again in a little while." },
+});
+const facultyApplicationRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many faculty applications. Please try again later." },
 });
 const loginRateLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -453,6 +468,53 @@ function validateEnquiry(body) {
     return { enquiry };
 }
 
+function validateFacultyApplication(body) {
+    const application = {
+        fullName: typeof body.fullName === "string" ? body.fullName.trim() : "",
+        phone: typeof body.phone === "string" ? body.phone.trim() : "",
+        email: typeof body.email === "string" ? body.email.trim().toLowerCase() : "",
+        address: typeof body.address === "string" ? body.address.trim() : "",
+        qualification: typeof body.qualification === "string" ? body.qualification.trim() : "",
+        position: typeof body.position === "string" ? body.position.trim() : "",
+        experienceYears: typeof body.experienceYears === "string" ? body.experienceYears.trim() : "",
+        message: typeof body.message === "string" ? body.message.trim() : "",
+        resumeToken: typeof body.resumeToken === "string" ? body.resumeToken.trim() : "",
+    };
+
+    if (body.consent !== "yes") {
+        return { error: "Please agree that the school may contact you about your application." };
+    }
+    if (!application.fullName || application.fullName.length > 100) {
+        return { error: "Enter your full name (up to 100 characters)." };
+    }
+    if (!/^\+?[0-9\s()-]{7,25}$/.test(application.phone)) {
+        return { error: "Enter a valid phone number." };
+    }
+    if (application.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.email)) {
+        return { error: "Enter a valid email address." };
+    }
+    if (!application.address || application.address.length > 500) {
+        return { error: "Enter your current address (up to 500 characters)." };
+    }
+    if (!application.qualification || application.qualification.length > 150) {
+        return { error: "Enter your highest teaching qualification (up to 150 characters)." };
+    }
+    if (!["Pre-primary Teacher", "Primary Teacher", "Subject Teacher", "Activity Teacher", "Other"].includes(application.position)) {
+        return { error: "Choose a valid position." };
+    }
+    if (!/^(?:0|[1-9]\d?)$/.test(application.experienceYears) || Number(application.experienceYears) > 50) {
+        return { error: "Enter teaching experience from 0 to 50 years." };
+    }
+    if (application.message.length > 2000) {
+        return { error: "Keep your additional message under 2,000 characters." };
+    }
+    if (!/^[a-f0-9]{48}$/.test(application.resumeToken)) {
+        return { error: "Please upload your CV as a PDF." };
+    }
+    application.experienceYears = Number(application.experienceYears);
+    return { application };
+}
+
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
     return scrypt(password, salt, 64).then((hash) => `scrypt$${salt}$${hash.toString("hex")}`);
 }
@@ -632,6 +694,42 @@ app.post("/api/enquiries", enquiryRateLimit, (req, res, next) => {
     }
 });
 
+app.post("/api/faculty-applications/resume", facultyApplicationRateLimit, express.raw({
+    type: "application/pdf",
+    limit: maximumResumeBytes,
+}), (req, res, next) => {
+    const resume = req.body;
+    if (!Buffer.isBuffer(resume) || resume.length < 5 || !startsWith(resume, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
+        return res.status(400).json({ error: "Please upload a valid PDF CV." });
+    }
+
+    try {
+        deleteExpiredFacultyDrafts.run();
+        const resumeToken = crypto.randomBytes(24).toString("hex");
+        insertFacultyDraft.run(resumeToken, resume);
+        res.status(201).json({ resumeToken });
+    } catch (databaseError) {
+        next(databaseError);
+    }
+});
+
+app.post("/api/faculty-applications", facultyApplicationRateLimit, (req, res, next) => {
+    const { application, error } = validateFacultyApplication(req.body || {});
+    if (error) {
+        return res.status(400).json({ error });
+    }
+
+    try {
+        const result = submitFacultyApplication.run(application);
+        if (result.changes !== 1) {
+            return res.status(400).json({ error: "Your CV upload has expired. Please upload it again." });
+        }
+        res.status(201).json({ message: "Thank you! Your faculty application has been submitted." });
+    } catch (databaseError) {
+        next(databaseError);
+    }
+});
+
 app.get("/api/admin/csrf", csrfRateLimit, (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!req.adminSession) {
@@ -685,6 +783,29 @@ app.get("/api/admin/enquiries", requireAdmin, (req, res) => {
         enquiries: listEnquiries.all(),
         admin: { email: req.admin.email },
     });
+});
+
+app.get("/api/admin/faculty-applications", requireAdmin, (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ applications: listFacultyApplications.all() });
+});
+
+app.get("/api/admin/faculty-applications/:id/resume", requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return res.status(404).json({ error: "Resume not found." });
+    }
+    const application = findFacultyApplicationResume.get(id);
+    if (!application) {
+        return res.status(404).json({ error: "Resume not found." });
+    }
+    res.set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="faculty-resume-${id}.pdf"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    });
+    res.send(Buffer.from(application.resumeData));
 });
 
 app.use("/api/admin", (req, res, next) => {
@@ -835,7 +956,7 @@ app.use((error, req, res, next) => {
         return next(error);
     }
     if (error.type === "entity.too.large") {
-        return res.status(413).json({ error: "The submitted file or request is too large (PDFs up to 10 MB, photos up to 15 MB, videos up to 500 MB)." });
+        return res.status(413).json({ error: "The submitted file or request is too large (CVs up to 5 MB, PDFs up to 10 MB, photos up to 15 MB, videos up to 500 MB)." });
     }
     if (error.type === "entity.parse.failed") {
         return res.status(400).json({ error: "The submitted request is not valid JSON." });
@@ -870,6 +991,22 @@ async function startServer() {
             created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         );
         CREATE INDEX IF NOT EXISTS enquiries_created_at ON enquiries(created_at DESC);
+        CREATE TABLE IF NOT EXISTS faculty_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            resume_token TEXT NOT NULL UNIQUE,
+            full_name TEXT CHECK(full_name IS NULL OR length(full_name) BETWEEN 1 AND 100),
+            phone TEXT CHECK(phone IS NULL OR length(phone) BETWEEN 7 AND 25),
+            email TEXT CHECK(email IS NULL OR length(email) BETWEEN 3 AND 254),
+            address TEXT CHECK(address IS NULL OR length(address) BETWEEN 1 AND 500),
+            qualification TEXT CHECK(qualification IS NULL OR length(qualification) BETWEEN 1 AND 150),
+            position TEXT CHECK(position IS NULL OR position IN ('Pre-primary Teacher', 'Primary Teacher', 'Subject Teacher', 'Activity Teacher', 'Other')),
+            experience_years INTEGER CHECK(experience_years IS NULL OR experience_years BETWEEN 0 AND 50),
+            message TEXT CHECK(message IS NULL OR length(message) <= 2000),
+            resume_data BLOB NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+            submitted_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS faculty_applications_submitted_at ON faculty_applications(submitted_at DESC);
         CREATE TABLE IF NOT EXISTS site_content (
             section TEXT PRIMARY KEY CHECK(section IN ('notices', 'activities', 'events', 'gallery')),
             items_json TEXT NOT NULL
@@ -1037,6 +1174,40 @@ async function startServer() {
         FROM enquiries
         ORDER BY created_at DESC, id DESC
         LIMIT 5000
+    `);
+    insertFacultyDraft = database.prepare(`
+        INSERT INTO faculty_applications (resume_token, resume_data) VALUES (?, ?)
+    `);
+    deleteExpiredFacultyDrafts = database.prepare(`
+        DELETE FROM faculty_applications
+        WHERE submitted_at IS NULL
+          AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 hours')
+    `);
+    submitFacultyApplication = database.prepare(`
+        UPDATE faculty_applications
+        SET full_name = @fullName,
+            phone = @phone,
+            email = @email,
+            address = @address,
+            qualification = @qualification,
+            position = @position,
+            experience_years = @experienceYears,
+            message = @message,
+            submitted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE resume_token = @resumeToken AND submitted_at IS NULL
+    `);
+    listFacultyApplications = database.prepare(`
+        SELECT id, full_name AS fullName, phone, email, address, qualification, position,
+               experience_years AS experienceYears, message, created_at AS createdAt
+        FROM faculty_applications
+        WHERE submitted_at IS NOT NULL
+        ORDER BY submitted_at DESC, id DESC
+        LIMIT 1000
+    `);
+    findFacultyApplicationResume = database.prepare(`
+        SELECT resume_data AS resumeData
+        FROM faculty_applications
+        WHERE id = ? AND submitted_at IS NOT NULL
     `);
 
     const adminCount = database.prepare("SELECT COUNT(*) AS count FROM admin_users").get().count;

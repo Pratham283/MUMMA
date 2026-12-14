@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Apply to join the teaching team at Mumma's Proud Junior Wing School in Gwalior." />
+    <meta name="theme-color" content="#fffdf8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:site_name" content="Mumma's Proud Junior Wing School" />
+    <meta property="og:title" content="Faculty Recruitment | Mumma's Proud" />
+    <meta property="og:description" content="Share your teaching experience and apply to join our school team." />
+    <title>Faculty Recruitment | Mumma's Proud Junior Wing School</title>
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/faculty.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="Mumma's Proud Junior Wing School home">
+          <img src="/logo.png" alt="" />
+          <span class="brand-copy"><strong>Mumma's Proud</strong><span>Junior Wing School</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
+        <ul class="nav-links" id="primary-navigation">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/about.html">About Us</a></li>
+          <li><a class="nav-link" href="/founder.html">Founder</a></li>
+          <li><a class="nav-link" href="/contact.html">Contact Us</a></li>
+          <li><a class="nav-link nav-contact" href="/admission.html">Enquire Now <span aria-hidden="true">↗</span></a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="admission-page">
+      <section class="enquiry-section">
+        <div class="enquiry-inner">
+          <div class="enquiry-copy">
+            <a class="activities-back-link" href="/contact.html"><span aria-hidden="true">←</span> Back to contact</a>
+            <p class="section-eyebrow">Grow with our school</p>
+            <h1>Join our <span>teaching team.</span></h1>
+            <p>We welcome caring, enthusiastic educators who want to help children learn with confidence. Tell us about your experience and share your CV; our team will contact you if there is a suitable opportunity.</p>
+            <div class="admission-contact">
+              <p>Questions about a role?</p>
+              <a href="mailto:mummaproud2003@gmail.com">mummaproud2003@gmail.com</a>
+              <a href="tel:+918819982414">+91 88199 82414</a>
+            </div>
+          </div>
+          <form class="enquiry-form faculty-form" id="faculty-application-form">
+            <div class="enquiry-fields">
+              <label>
+                Full name
+                <input name="fullName" type="text" autocomplete="name" maxlength="100" required />
+              </label>
+              <label>
+                Phone number
+                <input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required />
+              </label>
+              <label>
+                Email address
+                <input name="email" type="email" autocomplete="email" maxlength="254" required />
+              </label>
+              <label>
+                Apply for
+                <select name="position" required>
+                  <option value="">Choose a position</option>
+                  <option>Pre-primary Teacher</option>
+                  <option>Primary Teacher</option>
+                  <option>Subject Teacher</option>
+                  <option>Activity Teacher</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label>
+                Highest teaching qualification
+                <input name="qualification" type="text" maxlength="150" placeholder="For example, B.Ed., D.El.Ed." required />
+              </label>
+              <label>
+                Teaching experience (years)
+                <input name="experienceYears" type="number" min="0" max="50" step="1" inputmode="numeric" required />
+              </label>
+              <label class="enquiry-message">
+                Current address
+                <textarea name="address" rows="3" autocomplete="street-address" maxlength="500" required></textarea>
+              </label>
+              <label class="enquiry-message">
+                CV (PDF)
+                <input name="resume" type="file" accept=".pdf,application/pdf" aria-describedby="resume-help" required />
+              </label>
+              <p class="faculty-upload-help" id="resume-help">Upload a PDF CV up to 5 MB. Your CV is stored privately and is only available to school administrators.</p>
+              <label class="enquiry-message">
+                Anything else you'd like us to know <span>(optional)</span>
+                <textarea name="message" rows="3" maxlength="2000"></textarea>
+              </label>
+              <label class="enquiry-message enquiry-consent">
+                <input name="consent" type="checkbox" value="yes" required />
+                <span>I agree that the school may use these details to contact me about my faculty application.</span>
+              </label>
+            </div>
+            <button class="hero-button hero-button-primary enquiry-submit" type="submit">Submit application <span aria-hidden="true">↗</span></button>
+            <p class="enquiry-status" id="faculty-application-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="footer-logo" href="/"><img src="/logo.png" alt="" />Mumma's Proud</a>
+          <p>A joyful place to learn, grow, and shine. We nurture young minds through play, creativity, and care.</p>
+        </div>
+        <div class="footer-contact">
+          <h2>Get in touch</h2>
+          <ul class="contact-list">
+            <li><span class="contact-label">Email</span><a href="mailto:mummaproud2003@gmail.com">mummaproud2003@gmail.com</a></li>
+            <li><span class="contact-label">Phone</span><a href="tel:+918819982414">+91 88199 82414</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom"><p>&copy; 2026 Mumma's Proud Junior Wing School. All rights reserved.</p></div>
+    </footer>
+    <script src="/script.js" defer></script>
+  </body>
+</html>

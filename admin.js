@@ -4,8 +4,10 @@ const loginForm = document.querySelector("#login-form");
 const loginMessage = document.querySelector("#login-message");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const enquiryList = document.querySelector("#admin-enquiries");
+const facultyApplicationList = document.querySelector("#admin-faculty-applications-list");
 const logoutButton = document.querySelector("#logout-button");
 const refreshButton = document.querySelector("#refresh-enquiries");
+const refreshFacultyApplicationsButton = document.querySelector("#refresh-faculty-applications");
 const siteContent = { heroSlides: [], notices: [], activities: [], events: [], gallery: [] };
 const contentForms = {
     heroSlides: document.querySelector("#hero-slide-form"),
@@ -126,6 +128,50 @@ async function loadEnquiries() {
     const result = await apiRequest("/api/admin/enquiries");
     renderEnquiries(result.enquiries);
     showMessage(dashboardMessage, `${result.enquiries.length} recent enquiries loaded.`);
+}
+
+function renderFacultyApplications(applications) {
+    facultyApplicationList.replaceChildren();
+    if (applications.length === 0) {
+        facultyApplicationList.append(makeElement("p", "admin-empty", "There are no faculty applications yet."));
+        return;
+    }
+
+    applications.forEach((application) => {
+        const card = makeElement("article", "admin-enquiry-card");
+        const heading = makeElement("div", "admin-enquiry-heading");
+        heading.append(
+            makeElement("h3", "", application.fullName),
+            makeElement("time", "", new Date(application.createdAt).toLocaleString())
+        );
+        const details = makeElement("div", "admin-enquiry-details");
+        details.append(
+            makeElement("p", "", `Position: ${application.position}`),
+            makeElement("p", "", `Qualification: ${application.qualification}`),
+            makeElement("p", "", `Teaching experience: ${application.experienceYears} years`),
+            makeElement("p", "", `Address: ${application.address}`)
+        );
+        addContactLink(details, "Phone", application.phone, `tel:${application.phone.replace(/[^\d+]/g, "")}`);
+        addContactLink(details, "Email", application.email, `mailto:${encodeURIComponent(application.email)}`);
+        if (application.message) {
+            details.append(makeElement("p", "admin-enquiry-note", application.message));
+        }
+        const resumeLink = makeElement("a", "", "Download CV (PDF)");
+        resumeLink.href = `/api/admin/faculty-applications/${application.id}/resume`;
+        resumeLink.setAttribute("download", "");
+        details.append(resumeLink);
+        card.append(heading, details);
+        facultyApplicationList.append(card);
+    });
+}
+
+async function loadFacultyApplications() {
+    if (!facultyApplicationList) {
+        return;
+    }
+    facultyApplicationList.replaceChildren(makeElement("p", "admin-empty", "Loading faculty applications…"));
+    const result = await apiRequest("/api/admin/faculty-applications");
+    renderFacultyApplications(result.applications);
 }
 
 function makeActionButton(label, action, section, id, danger = false) {
@@ -676,7 +722,7 @@ async function initializeAdmin() {
         document.querySelector("#admin-identity").textContent = `Signed in as ${admin.email}`;
         setSignedIn(true);
         Object.keys(contentForms).forEach(resetContentForm);
-        await Promise.all([loadEnquiries(), loadSiteContent(), loadDocuments()]);
+        await Promise.all([loadEnquiries(), loadFacultyApplications(), loadSiteContent(), loadDocuments()]);
     } catch (error) {
         console.error(error);
         setSignedIn(false);
@@ -701,7 +747,7 @@ loginForm.addEventListener("submit", async (event) => {
         document.querySelector("#admin-identity").textContent = `Signed in as ${result.admin.email}`;
         setSignedIn(true);
         Object.keys(contentForms).forEach(resetContentForm);
-        await Promise.all([loadEnquiries(), loadSiteContent(), loadDocuments()]);
+        await Promise.all([loadEnquiries(), loadFacultyApplications(), loadSiteContent(), loadDocuments()]);
     } catch (error) {
         console.error(error);
         showMessage(loginMessage, error.message, true);
@@ -719,6 +765,18 @@ refreshButton?.addEventListener("click", async () => {
         showMessage(dashboardMessage, error.message, true);
     } finally {
         refreshButton.disabled = false;
+    }
+});
+
+refreshFacultyApplicationsButton?.addEventListener("click", async () => {
+    refreshFacultyApplicationsButton.disabled = true;
+    try {
+        await loadFacultyApplications();
+    } catch (error) {
+        console.error(error);
+        showMessage(dashboardMessage, error.message, true);
+    } finally {
+        refreshFacultyApplicationsButton.disabled = false;
     }
 });
 

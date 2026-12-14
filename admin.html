@@ -25,7 +25,7 @@
         <section class="admin-login-card" id="login-panel" aria-labelledby="login-title" hidden>
             <p class="section-eyebrow">School administration</p>
             <h1 id="login-title">School admin panel</h1>
-            <p class="admin-intro">Sign in to manage school notices, activities, gallery, and admission enquiries.</p>
+            <p class="admin-intro">Sign in to manage school notices, activities, gallery, admissions, and faculty applications.</p>
             <form id="login-form">
                 <label for="admin-email">Email address</label>
                 <input id="admin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
@@ -54,6 +54,7 @@
                 <a href="/admin-events.html">Events</a>
                 <a href="/admin-gallery.html">Gallery</a>
                 <a href="/admin-documents.html">Admission PDFs</a>
+                <a href="#admin-faculty-applications">Faculty applications</a>
             </nav>
             <section class="admin-section" id="admin-admissions" aria-labelledby="enquiries-title">
                 <div class="admin-section-heading">
@@ -66,6 +67,19 @@
                 <p class="admin-intro">Showing the latest 5,000 enquiries from the private SQLite database, 50 at a time.</p>
                 <div class="admin-enquiry-list" id="admin-enquiries" aria-live="polite">
                     <p class="admin-empty">Loading enquiries…</p>
+                </div>
+            </section>
+            <section class="admin-section" id="admin-faculty-applications" aria-labelledby="faculty-applications-title">
+                <div class="admin-section-heading">
+                    <div>
+                        <p class="section-eyebrow">Recruitment</p>
+                        <h2 id="faculty-applications-title">Faculty applications</h2>
+                    </div>
+                    <button class="admin-secondary-button" id="refresh-faculty-applications" type="button">Refresh</button>
+                </div>
+                <p class="admin-intro">Applications and private resume downloads are available to school administrators only.</p>
+                <div class="admin-enquiry-list" id="admin-faculty-applications-list" aria-live="polite">
+                    <p class="admin-empty">Loading faculty applications…</p>
                 </div>
             </section>
         </section>
