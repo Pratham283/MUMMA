@@ -3,14 +3,62 @@ const previousReelsButton = document.querySelector("#reels-previous");
 const nextReelsButton = document.querySelector("#reels-next");
 const reelsHint = document.querySelector("#reels-hint");
 
-function makeReelCard(reel, index) {
+function getVisibleCapacity() {
+    if (window.matchMedia("(max-width: 400px)").matches) {
+        return 2;
+    }
+    if (window.matchMedia("(max-width: 640px)").matches) {
+        return 3;
+    }
+    if (window.matchMedia("(max-width: 1100px)").matches) {
+        return 5;
+    }
+    return 10;
+}
+
+function loadReelVideo(video) {
+    if (video.dataset.loaded === "true") {
+        return;
+    }
+    video.dataset.loaded = "true";
+    video.preload = "metadata";
+    video.src = video.dataset.src;
+    video.load();
+}
+
+function observeReelVideos() {
+    const videos = reelsTrack.querySelectorAll(".reel-card video");
+    if (!("IntersectionObserver" in window)) {
+        videos.forEach(loadReelVideo);
+        return;
+    }
+
+    const videoObserver = new IntersectionObserver((entries, currentObserver) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) {
+                loadReelVideo(entry.target);
+                currentObserver.unobserve(entry.target);
+            }
+        }
+    }, { root: reelsTrack, rootMargin: "0px 300px" });
+
+    const sectionObserver = new IntersectionObserver((entries, currentObserver) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            videos.forEach((video) => videoObserver.observe(video));
+            currentObserver.disconnect();
+        }
+    }, { rootMargin: "400px 0px" });
+    sectionObserver.observe(reelsTrack);
+}
+
+function makeReelCard(reel) {
     const card = document.createElement("article");
     card.className = "reel-card";
     const video = document.createElement("video");
-    video.src = reel.src;
+    video.dataset.src = reel.src;
     video.controls = true;
     video.playsInline = true;
-    video.preload = index < 10 ? "metadata" : "none";
+    video.preload = "none";
     video.setAttribute("aria-label", reel.title);
     const title = document.createElement("h2");
     title.textContent = reel.title;
@@ -27,19 +75,17 @@ function updateReelsNavigation() {
         return;
     }
 
-    const visibleCapacity = window.matchMedia("(max-width: 400px)").matches
-        ? 2
-        : window.matchMedia("(max-width: 640px)").matches
-            ? 3
-            : window.matchMedia("(max-width: 1100px)").matches
-                ? 5
-                : 10;
+    const visibleCapacity = getVisibleCapacity();
     const visibleCount = Math.min(cardCount, visibleCapacity);
     const gap = Number.parseFloat(getComputedStyle(reelsTrack).gap) || 0;
     const width = `min(220px, calc((100% - ${(visibleCount - 1) * gap}px) / ${visibleCount}))`;
     reelsTrack.style.setProperty("--reel-card-size", width);
     reelsTrack.classList.toggle("is-all-visible", cardCount <= visibleCapacity);
 
+    updateReelsScrollState();
+}
+
+function updateReelsScrollState() {
     const canScroll = reelsTrack.scrollWidth > reelsTrack.clientWidth + 1;
     previousReelsButton.hidden = !canScroll;
     nextReelsButton.hidden = !canScroll;
@@ -69,6 +115,7 @@ async function loadReels() {
             return;
         }
         reelsTrack.replaceChildren(...content.reels.map(makeReelCard));
+        observeReelVideos();
         requestAnimationFrame(updateReelsNavigation);
     } catch (error) {
         console.error(error);
@@ -83,13 +130,17 @@ async function loadReels() {
 }
 
 previousReelsButton.addEventListener("click", () => {
-    reelsTrack.scrollBy({ left: -reelsTrack.clientWidth, behavior: "smooth" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    reelsTrack.scrollBy({ left: -reelsTrack.clientWidth, behavior });
 });
 
 nextReelsButton.addEventListener("click", () => {
-    reelsTrack.scrollBy({ left: reelsTrack.clientWidth, behavior: "smooth" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    reelsTrack.scrollBy({ left: reelsTrack.clientWidth, behavior });
 });
 
-reelsTrack.addEventListener("scroll", updateReelsNavigation, { passive: true });
+reelsTrack.addEventListener("scroll", updateReelsScrollState, { passive: true });
 window.addEventListener("resize", updateReelsNavigation);
+const reelsResizeObserver = "ResizeObserver" in window ? new ResizeObserver(updateReelsNavigation) : null;
+reelsResizeObserver?.observe(reelsTrack);
 loadReels();
