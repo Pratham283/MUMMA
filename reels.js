@@ -3,14 +3,14 @@ const previousReelsButton = document.querySelector("#reels-previous");
 const nextReelsButton = document.querySelector("#reels-next");
 const reelsHint = document.querySelector("#reels-hint");
 
-function makeReelCard(reel) {
+function makeReelCard(reel, index) {
     const card = document.createElement("article");
     card.className = "reel-card";
     const video = document.createElement("video");
     video.src = reel.src;
     video.controls = true;
     video.playsInline = true;
-    video.preload = "none";
+    video.preload = index < 10 ? "metadata" : "none";
     video.setAttribute("aria-label", reel.title);
     const title = document.createElement("h2");
     title.textContent = reel.title;
@@ -19,6 +19,27 @@ function makeReelCard(reel) {
 }
 
 function updateReelsNavigation() {
+    const cardCount = reelsTrack.querySelectorAll(".reel-card").length;
+    if (!cardCount) {
+        previousReelsButton.hidden = true;
+        nextReelsButton.hidden = true;
+        reelsHint.hidden = true;
+        return;
+    }
+
+    const visibleCapacity = window.matchMedia("(max-width: 400px)").matches
+        ? 2
+        : window.matchMedia("(max-width: 640px)").matches
+            ? 3
+            : window.matchMedia("(max-width: 1100px)").matches
+                ? 5
+                : 10;
+    const visibleCount = Math.min(cardCount, visibleCapacity);
+    const gap = Number.parseFloat(getComputedStyle(reelsTrack).gap) || 0;
+    const width = `min(220px, calc((100% - ${(visibleCount - 1) * gap}px) / ${visibleCount}))`;
+    reelsTrack.style.setProperty("--reel-card-size", width);
+    reelsTrack.classList.toggle("is-all-visible", cardCount <= visibleCapacity);
+
     const canScroll = reelsTrack.scrollWidth > reelsTrack.clientWidth + 1;
     previousReelsButton.hidden = !canScroll;
     nextReelsButton.hidden = !canScroll;

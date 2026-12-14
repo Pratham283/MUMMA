@@ -97,7 +97,7 @@
               <li><a class="nav-dropdown-link" href="/activities.html">Activities</a></li>
               <li><a class="nav-dropdown-link" href="/events.html">Events</a></li>
               <li><a class="nav-dropdown-link" href="/gallery.html">Gallery</a></li>
-              <li><a class="nav-dropdown-link" href="/reels.html">Reels</a></li>
+              <li><a class="nav-dropdown-link" href="#reels">Reels</a></li>
             </ul>
           </li>
           <li><a class="nav-link" href="/founder.html">Founder</a></li>
@@ -396,6 +396,27 @@
           </a>
         </div>
       </section>
+      <section id="reels" class="gallery-section reels-home-section">
+        <div class="gallery-inner">
+          <div class="gallery-heading">
+            <p class="section-eyebrow">Little moments, big smiles</p>
+            <h2>School <span>Reels.</span></h2>
+            <p>Watch classroom activities, celebrations, and everyday moments at Mumma's Proud.</p>
+          </div>
+          <div class="reels-carousel" aria-label="School Reels">
+            <button class="reels-arrow" id="reels-previous" type="button" aria-label="Previous Reels" disabled>‹</button>
+            <div class="reels-track" id="reels-track" tabindex="0" aria-label="School videos">
+              <p class="gallery-status">Loading school Reels…</p>
+            </div>
+            <button class="reels-arrow" id="reels-next" type="button" aria-label="Next Reels" disabled>›</button>
+          </div>
+          <p class="reels-hint" id="reels-hint">Use the arrows or swipe to browse more Reels.</p>
+          <a class="activities-toggle gallery-more-button" href="/reels.html">
+            <span>View all Reels</span
+            ><span class="activities-toggle-icon" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
     </main>
     <footer id="contact">
       <div class="footer-main">
@@ -498,5 +519,6 @@
       </div>
     </footer>
     <script src="/script.js" defer></script>
+    <script src="/reels.js" defer></script>
   </body>
 </html>
