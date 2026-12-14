@@ -959,6 +959,100 @@ main #home {
     margin-top: 0;
 }
 
+.reels-carousel {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.reels-track {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    min-width: 0;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+}
+
+.reels-track::-webkit-scrollbar {
+    display: none;
+}
+
+.reel-card {
+    flex: 0 0 calc((100% - 108px) / 10);
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+.reel-card video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 12px;
+    background: #193761;
+    object-fit: cover;
+}
+
+.reel-card h2 {
+    margin-top: 9px;
+    color: var(--navy-dark);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.reels-arrow {
+    display: grid;
+    grid-row: 1;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgb(36 71 125 / 25%);
+    border-radius: 50%;
+    background: #fffdf8;
+    color: var(--navy);
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+
+.reels-arrow:first-child {
+    grid-column: 1;
+}
+
+.reels-arrow:last-child {
+    grid-column: 3;
+}
+
+.reels-arrow:hover:not(:disabled) {
+    background: var(--navy);
+    color: #fff;
+}
+
+.reels-arrow:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.reels-arrow[hidden],
+.reels-hint[hidden] {
+    display: none;
+}
+
+.reels-hint {
+    margin-top: 15px;
+    color: #687486;
+    font-size: 0.82rem;
+    text-align: center;
+}
+
 .gallery-page-heading h1 {
     margin-top: 10px;
     color: var(--navy-dark);
@@ -1629,6 +1723,39 @@ iframe.notice-detail-preview {
     grid-auto-rows: clamp(190px, 22vw, 260px);
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+}
+
+@media (max-width: 1100px) {
+    .reel-card {
+        flex-basis: calc((100% - 48px) / 5);
+    }
+}
+
+@media (max-width: 640px) {
+    .reels-carousel {
+        grid-template-columns: 34px minmax(0, 1fr) 34px;
+        gap: 7px;
+    }
+
+    .reels-arrow {
+        width: 34px;
+        height: 34px;
+        font-size: 1.7rem;
+    }
+
+    .reels-track {
+        gap: 9px;
+    }
+
+    .reel-card {
+        flex-basis: calc((100% - 18px) / 3);
+    }
+}
+
+@media (max-width: 400px) {
+    .reel-card {
+        flex-basis: calc((100% - 9px) / 2);
+    }
 }
 
 .gallery-grid .gallery-item-featured {

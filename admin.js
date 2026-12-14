@@ -8,13 +8,14 @@ const facultyApplicationList = document.querySelector("#admin-faculty-applicatio
 const logoutButton = document.querySelector("#logout-button");
 const refreshButton = document.querySelector("#refresh-enquiries");
 const refreshFacultyApplicationsButton = document.querySelector("#refresh-faculty-applications");
-const siteContent = { heroSlides: [], notices: [], activities: [], events: [], gallery: [] };
+const siteContent = { heroSlides: [], notices: [], activities: [], events: [], gallery: [], reels: [] };
 const contentForms = {
     heroSlides: document.querySelector("#hero-slide-form"),
     notices: document.querySelector("#notice-form"),
     activities: document.querySelector("#activity-form"),
     events: document.querySelector("#event-form"),
     gallery: document.querySelector("#gallery-form"),
+    reels: document.querySelector("#reels-form"),
 };
 let csrfToken = "";
 
@@ -229,6 +230,7 @@ function renderContentCards(section) {
         activities: "#admin-activity-list",
         events: "#admin-event-list",
         gallery: "#admin-gallery-list",
+        reels: "#admin-reels-list",
     }[section];
     const list = document.querySelector(listSelector);
     if (!list) {
@@ -246,13 +248,17 @@ function renderContentCards(section) {
         const card = makeElement("article", isTextCard ? "admin-notice-card" : "admin-gallery-card");
         card.dataset.contentId = item.id;
         card.draggable = true;
-        const isVideo = section === "heroSlides" && item.type === "video";
+        const isVideo = (section === "heroSlides" || section === "reels") && item.type === "video";
         const image = document.createElement(isVideo ? "video" : "img");
         if (isVideo) {
             image.src = item.src;
             image.muted = true;
             image.preload = "metadata";
             image.draggable = false;
+            if (section === "reels") {
+                image.controls = true;
+                image.playsInline = true;
+            }
         } else {
             image.src = section === "heroSlides" ? (item.src || item.image) : item.image;
             image.alt = item.alt || item.title || "";
@@ -264,6 +270,8 @@ function renderContentCards(section) {
         const details = makeElement("div", isTextCard ? "admin-notice-content" : "admin-gallery-details");
         if (section === "heroSlides") {
             details.append(makeElement("h3", "", isVideo ? "Video" : "Photo"));
+        } else if (section === "reels") {
+            details.append(makeElement("h3", "", item.title), makeElement("p", "", "Video reel"));
         } else {
             details.append(
                 makeElement("h3", "", item.title),
@@ -290,6 +298,7 @@ function renderSiteContent() {
     renderContentCards("activities");
     renderContentCards("events");
     renderContentCards("gallery");
+    renderContentCards("reels");
     updateHeroSlideLimit();
 }
 
@@ -339,7 +348,7 @@ function resetContentForm(section) {
     if (removeAttachmentButton) {
         removeAttachmentButton.hidden = true;
     }
-    const addLabels = { heroSlides: "Add slide", gallery: "Add photo", notices: "Add notice", activities: "Add activity", events: "Add event" };
+    const addLabels = { heroSlides: "Add slide", gallery: "Add photo", notices: "Add notice", activities: "Add activity", events: "Add event", reels: "Add reel" };
     form.querySelector('button[type="submit"]').textContent = addLabels[section];
     form.querySelector(`[data-cancel-edit="${section}"]`).hidden = true;
     if (section === "notices" || section === "events") {
@@ -483,6 +492,10 @@ for (const [section, form] of Object.entries(contentForms).filter(([, form]) => 
                 showMessage(dashboardMessage, "The slideshow can contain no more than 5 photos.", true);
                 return;
             }
+            if (section === "reels" && siteContent.reels.length >= 100) {
+                showMessage(dashboardMessage, "The Reels page can contain no more than 100 videos.", true);
+                return;
+            }
             item.id = crypto.randomUUID();
         }
         const items = [...siteContent[section]];
@@ -531,6 +544,7 @@ document.querySelector("#admin-notice-list")?.addEventListener("click", handleCo
 document.querySelector("#admin-activity-list")?.addEventListener("click", handleContentAction);
 document.querySelector("#admin-event-list")?.addEventListener("click", handleContentAction);
 document.querySelector("#admin-gallery-list")?.addEventListener("click", handleContentAction);
+document.querySelector("#admin-reels-list")?.addEventListener("click", handleContentAction);
 document.querySelector("#admin-hero-slides-list")?.addEventListener("click", handleContentAction);
 
 async function handleContentAction(event) {

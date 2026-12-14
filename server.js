@@ -50,6 +50,8 @@ const publicFiles = new Set([
     "founder-pankaj.jpeg",
     "founder.html",
     "gallery.html",
+    "reels.html",
+    "reels.js",
     "index.html",
     "logo.png",
     "notices.html",
@@ -59,6 +61,7 @@ const publicFiles = new Set([
     "style.css",
     "homepage-slide.jpeg",
     "admin-slideshow.html",
+    "admin-reels.html",
 ]);
 
 if (!sessionSecret || sessionSecret.length < 32 || sessionSecret.startsWith("replace-this")) {
@@ -262,9 +265,10 @@ const defaultSiteContent = {
             alt: "A teacher at the school's Republic Day celebration",
         },
     ],
+    reels: [],
 };
 
-const databaseContentSections = ["notices", "activities", "events", "gallery"];
+const databaseContentSections = ["notices", "activities", "events", "gallery", "reels"];
 const contentSections = new Set([...databaseContentSections, "heroSlides"]);
 
 function validateContentItems(section, items) {
@@ -339,6 +343,13 @@ function validateContentItems(section, items) {
                 return { error: "Each slide needs a valid photo or video (JPG, PNG, WEBP, MP4 or WEBM)." };
             }
             validated = { id: item.id, type, src, alt };
+        } else if (section === "reels") {
+            const title = text("title", 100);
+            const src = text("src", 2048);
+            if (!title || !src || item.type !== "video" || !/^\/uploads\/[a-f0-9]{32}\.(?:mp4|webm)$/.test(src)) {
+                return { error: "Each reel needs a title and an uploaded MP4 or WEBM video." };
+            }
+            validated = { id: item.id, title, type: "video", src };
         } else {
             const title = text("title", 100);
             const captionOrCategory = section === "events" ? text("date", 10) : text(section === "activities" ? "category" : "caption", 120);
@@ -1008,7 +1019,7 @@ async function startServer() {
         );
         CREATE INDEX IF NOT EXISTS faculty_applications_submitted_at ON faculty_applications(submitted_at DESC);
         CREATE TABLE IF NOT EXISTS site_content (
-            section TEXT PRIMARY KEY CHECK(section IN ('notices', 'activities', 'events', 'gallery')),
+            section TEXT PRIMARY KEY CHECK(section IN ('notices', 'activities', 'events', 'gallery', 'reels')),
             items_json TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS hero_slides (
@@ -1046,12 +1057,12 @@ async function startServer() {
         CREATE INDEX IF NOT EXISTS admin_sessions_expiry ON admin_sessions(expires_at);
         DROP TABLE IF EXISTS admin_password_resets;
     `);
-    if (!database.prepare("SELECT sql FROM sqlite_master WHERE name = 'site_content'").get().sql.includes("'events'")) {
+    if (!database.prepare("SELECT sql FROM sqlite_master WHERE name = 'site_content'").get().sql.includes("'reels'")) {
         database.exec(`
             BEGIN IMMEDIATE;
             ALTER TABLE site_content RENAME TO site_content_old;
             CREATE TABLE site_content (
-                section TEXT PRIMARY KEY CHECK(section IN ('notices', 'activities', 'events', 'gallery')),
+                section TEXT PRIMARY KEY CHECK(section IN ('notices', 'activities', 'events', 'gallery', 'reels')),
                 items_json TEXT NOT NULL
             );
             INSERT INTO site_content (section, items_json) SELECT section, items_json FROM site_content_old;
@@ -1142,6 +1153,9 @@ async function startServer() {
     }
     if (!findSiteContent.get("events")) {
         saveSiteContentStatement.run("events", "[]");
+    }
+    if (!findSiteContent.get("reels")) {
+        saveSiteContentStatement.run("reels", "[]");
     }
     const galleryRow = findSiteContent.get("gallery");
     if (galleryRow) {
